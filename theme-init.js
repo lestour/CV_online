@@ -9,7 +9,7 @@
  function apply(){
   const theme=mode==='auto'?(system.matches?'dark':'light'):mode;
   root.dataset.theme=theme;root.dataset.themeMode=mode;
-  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='dark'?'#171f1b':'#f6f5f0';
+  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='dark'?'#1d2a25':'#fbfcfd';
   document.querySelectorAll('[data-theme-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.themeMode===mode)));
  }
  window.cvTheme={setMode(next){if(!valid(next))return;mode=next;try{localStorage.setItem(key,mode);}catch(_){}apply();},refresh:apply};

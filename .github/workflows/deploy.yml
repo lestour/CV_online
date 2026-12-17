@@ -1,0 +1,63 @@
+# Publie le site sur GitHub Pages et récupère au passage la dernière version
+# du CV depuis Google Slides (export PDF), pour ne plus jamais réuploader le PDF.
+#
+# À faire une seule fois :
+#  - GitHub > Settings > Pages > Build and deployment > Source : « GitHub Actions ».
+#  - Garder la présentation partagée avec « Tous les utilisateurs disposant du lien »
+#    (Lecteur ou Commentateur), sinon Google refuse l'export.
+#
+# Ensuite le site est republié :
+#  - à chaque push sur main,
+#  - tous les jours vers 5 h (heure de Paris),
+#  - à la demande : onglet Actions > « Publier le site » > Run workflow
+#    (pratique juste après avoir modifié le CV).
+# Si l'export échoue, le PDF déjà présent dans assets/ est publié tel quel.
+
+name: Publier le site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "7 4 * * *"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Récupérer le CV depuis Google Slides
+        env:
+          # ID de la présentation Google Slides du CV (la partie entre /d/ et /edit dans son adresse)
+          SLIDES_ID: 1MxBwliMSGGfw2qfb_NBVy0RLEsl83VIjBHdPRKTqxAg
+        run: |
+          url="https://docs.google.com/presentation/d/${SLIDES_ID}/export/pdf"
+          if curl -fsSL --retry 3 -o /tmp/cv.pdf "$url" && head -c 5 /tmp/cv.pdf | grep -q '%PDF-'; then
+            mv /tmp/cv.pdf assets/CV-Leopaul-Estour.pdf
+            echo "CV récupéré : $(du -h assets/CV-Leopaul-Estour.pdf | cut -f1)"
+          else
+            echo "::warning::Export impossible. La présentation est-elle bien partagée en lecture avec le lien ? Le PDF du dépôt est publié tel quel."
+          fi
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
